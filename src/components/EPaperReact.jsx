@@ -202,7 +202,8 @@ export default function EPaper() {
                       key={idx} 
                       src={img} 
                       alt={`EPaper Page ${idx + 1}`} 
-                      className="w-full h-auto object-contain bg-white shadow-sm"
+                      onLoad={(e) => e.currentTarget.classList.add('loaded')}
+                      className="loaded w-full h-auto object-contain bg-white shadow-sm"
                     />
                   ))}
                 </TransformComponent>

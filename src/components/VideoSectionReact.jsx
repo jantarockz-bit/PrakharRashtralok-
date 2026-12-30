@@ -52,6 +52,7 @@ const LiteYouTubeEmbed = ({ videoId, title, isActive, onPlay, onPause, providedT
     >
       <img 
         src={thumbUrl} 
+        onLoad={(e) => e.currentTarget.classList.add('loaded')}
         onError={(e) => { 
           if (imgErrorLevel < 2) { 
             setImgErrorLevel(prev => prev + 1);
@@ -60,7 +61,7 @@ const LiteYouTubeEmbed = ({ videoId, title, isActive, onPlay, onPause, providedT
           }
         }}
         alt={title} 
-        className="absolute inset-0 w-full h-full object-cover group-hover:opacity-90 transition-opacity"
+        className="loaded absolute inset-0 w-full h-full object-cover group-hover:opacity-90 transition-opacity"
         loading="lazy"
         referrerPolicy="no-referrer"
       />
@@ -84,7 +85,7 @@ export default function VideoSection() {
     async function fetchVideos() {
       try {
         const API_KEY = 'AIzaSyA6Q7CwHRYglMhjNZH9q9oeWDwomJjmhco';
-        const PLAYLIST_ID = 'UU5yJWtUnCwL0enMm2KxCnNw'; // Uploads playlist for channel UC5yJWtUnCwL0enMm2KxCnNw
+        const PLAYLIST_ID = 'UUv2QDxZySS9reFy2ys2dBrw'; // Uploads playlist for @primebharattimes (UCv2QDxZySS9reFy2ys2dBrw)
         const response = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${PLAYLIST_ID}&maxResults=20&key=${API_KEY}`);
         
         if (!response.ok) throw new Error('Network response was not ok');
@@ -113,7 +114,10 @@ export default function VideoSection() {
     return (
       <div className="bg-gray-100 min-h-screen">
         <div className="px-4 py-3 bg-white border-b border-gray-200 sticky top-0 z-10 flex items-center justify-between">
-          <h2 className="text-[#1A1A1A] font-bold text-lg">Janta Rockz - ग्राउंड रिपोर्ट और वीडियो</h2>
+          <h2 className="text-[#1A1A1A] font-bold text-lg">प्रखर राष्ट्रलोक - ग्राउंड रिपोर्ट और वीडियो</h2>
+          <a href="https://youtube.com/@primebharattimes?si=bgsmGmObNSzWQ2T6" target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-red-600 hover:underline flex items-center gap-1 shrink-0">
+            <i className="fa-brands fa-youtube text-sm"></i> YouTube
+          </a>
         </div>
         <div className="p-12 flex justify-center items-center">
         </div>
@@ -125,7 +129,10 @@ export default function VideoSection() {
     return (
       <div className="bg-gray-100 min-h-screen">
         <div className="px-4 py-3 bg-white border-b border-gray-200 sticky top-0 z-10 flex items-center justify-between">
-          <h2 className="text-[#1A1A1A] font-bold text-lg">Janta Rockz - ग्राउंड रिपोर्ट और वीडियो</h2>
+          <h2 className="text-[#1A1A1A] font-bold text-lg">प्रखर राष्ट्रलोक - ग्राउंड रिपोर्ट और वीडियो</h2>
+          <a href="https://youtube.com/@primebharattimes?si=bgsmGmObNSzWQ2T6" target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-red-600 hover:underline flex items-center gap-1 shrink-0">
+            <i className="fa-brands fa-youtube text-sm"></i> YouTube
+          </a>
         </div>
         <div className="p-8 text-center text-gray-500 font-medium">कोई वीडियो नहीं मिला।</div>
       </div>
@@ -135,7 +142,10 @@ export default function VideoSection() {
   return (
     <div className="bg-gray-100 min-h-screen pb-20">
       <div className="px-4 py-3 bg-white border-b border-gray-200 sticky top-0 z-10 flex items-center justify-between shadow-sm">
-        <h2 className="text-[#1A1A1A] font-bold text-lg">Janta Rockz - ग्राउंड रिपोर्ट और वीडियो</h2>
+        <h2 className="text-[#1A1A1A] font-bold text-lg">प्रखर राष्ट्रलोक - ग्राउंड रिपोर्ट और वीडियो</h2>
+        <a href="https://youtube.com/@primebharattimes?si=bgsmGmObNSzWQ2T6" target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-red-600 hover:underline flex items-center gap-1 shrink-0">
+          <i className="fa-brands fa-youtube text-sm"></i> YouTube
+        </a>
       </div>
       <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {videos.map((video) => {
