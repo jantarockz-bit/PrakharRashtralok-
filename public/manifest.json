@@ -1,0 +1,16 @@
+{
+  "short_name": "प्रखर राष्ट्रलोक",
+  "name": "PRAKHAR RASHTRALOK",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#d32f2f",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/assets/aistudio/1798543043046_0d120cca.jpg",
+      "sizes": "192x192 512x512 any",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

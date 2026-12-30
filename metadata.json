@@ -1,0 +1,8 @@
+{
+  "name": "PRAKHAR RASHTRALOK",
+  "description": "Barabanki news special",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
