@@ -2,7 +2,12 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BLOGGER_BLOG_ID, BLOGGER_API_KEY } from './src/config/blogger.js';
+import {
+  fetchBloggerPostsFromServer,
+  fetchBloggerPostByIdFromServer,
+  fetchYouTubeVideosFromServer,
+  isValidPostId,
+} from './src/utils/feedProxy.js';
 import { buildHomepageMeta, extractArticleMeta, injectArticleMetaTags } from './src/utils/seoMeta.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -24,10 +29,12 @@ async function fetchBloggerPostForMeta(postId: string) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 3000);
   try {
-    const url = `https://www.googleapis.com/blogger/v3/blogs/${BLOGGER_BLOG_ID}/posts/${encodeURIComponent(postId)}?key=${BLOGGER_API_KEY}&fetchImages=true`;
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) return null;
-    return await res.json();
+    return await Promise.race([
+      fetchBloggerPostByIdFromServer(postId),
+      new Promise<null>((resolve) => {
+        controller.signal.addEventListener('abort', () => resolve(null), { once: true });
+      }),
+    ]);
   } catch {
     return null;
   } finally {
@@ -38,6 +45,48 @@ async function fetchBloggerPostForMeta(postId: string) {
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
+
+  app.get('/api/blogger/posts', async (req, res) => {
+    try {
+      const labels = typeof req.query.labels === 'string' ? req.query.labels : '';
+      const q = typeof req.query.q === 'string' ? req.query.q : '';
+      const pageToken = typeof req.query.pageToken === 'string' ? req.query.pageToken : '';
+      const maxResults = Number(req.query.maxResults) || 15;
+      const data = await fetchBloggerPostsFromServer({ labels, q, maxResults, pageToken });
+      res.status(200).json(data);
+    } catch (err) {
+      console.error('Error in /api/blogger/posts:', err);
+      res.status(502).json({ items: [], error: 'Failed to load news feed' });
+    }
+  });
+
+  app.get('/api/blogger/posts/:postId', async (req, res) => {
+    try {
+      const postId = req.params.postId;
+      if (!isValidPostId(postId)) {
+        return res.status(400).json({ error: 'Invalid postId' });
+      }
+      const post = await fetchBloggerPostByIdFromServer(postId);
+      if (!post) {
+        return res.status(404).json({ error: 'Article not found' });
+      }
+      return res.status(200).json(post);
+    } catch (err) {
+      console.error('Error in /api/blogger/posts/:postId:', err);
+      return res.status(502).json({ error: 'Failed to load article' });
+    }
+  });
+
+  app.get('/api/youtube/videos', async (req, res) => {
+    try {
+      const maxResults = Number(req.query.maxResults) || 20;
+      const data = await fetchYouTubeVideosFromServer(maxResults);
+      res.status(200).json(data);
+    } catch (err) {
+      console.error('Error in /api/youtube/videos:', err);
+      res.status(502).json({ items: [], error: 'Failed to load videos' });
+    }
+  });
 
   const distDir = path.resolve(__dirname, 'dist');
   const distIndexPath = path.join(distDir, 'index.html');

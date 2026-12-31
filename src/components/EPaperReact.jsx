@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { Download, ArrowLeft, FileText } from 'lucide-react';
-import { BLOGGER_BLOG_ID, BLOGGER_API_KEY, BLOGGER_CACHE_PREFIX } from '../config/blogger.js';
-
-const BLOG_ID = BLOGGER_BLOG_ID;
-const API_KEY = BLOGGER_API_KEY;
+import { BLOGGER_CACHE_PREFIX } from '../config/blogger.js';
+import { sanitizeRichHtml } from '../utils/sanitize.js';
 
 export default function EPaper() {
   const [loading, setLoading] = useState(true);
@@ -29,7 +27,7 @@ export default function EPaper() {
           } catch(e) {}
         }
 
-        const url = `https://www.googleapis.com/blogger/v3/blogs/${BLOG_ID}/posts?fetchImages=true&maxResults=30&key=${API_KEY}`;
+        const url = `/api/blogger/posts?maxResults=30`;
         const response = await fetch(url);
         if (!response.ok) throw new Error('Network error');
         
@@ -209,7 +207,7 @@ export default function EPaper() {
                 </TransformComponent>
               </TransformWrapper>
             ) : (
-              <div className="p-4 pb-24 text-gray-800" dangerouslySetInnerHTML={{ __html: selectedPaper.content }} />
+              <div className="p-4 pb-24 text-gray-800" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(selectedPaper.content) }} />
             )}
           </div>
 

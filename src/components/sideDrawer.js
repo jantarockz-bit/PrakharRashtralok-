@@ -1,5 +1,6 @@
 import { auth } from '../firebase.js';
 import { onAuthStateChanged } from 'firebase/auth';
+import { escapeHtml } from '../utils/sanitize.js';
 
 export function renderSideDrawer() {
   return `
@@ -123,16 +124,18 @@ export function initSideDrawer() {
     closeBtn.addEventListener('click', closeDrawer);
   }
 
-  onAuthStateChanged(auth, (user) => {
-    const userInfoDiv = document.getElementById('drawer-user-info');
-    if (userInfoDiv) {
-      if (user) {
-        userInfoDiv.innerHTML = `Welcome, <span class="text-[#D92C2C] font-bold">${user.displayName || user.email || 'User'}</span>`;
-      } else {
-        userInfoDiv.innerHTML = 'Not signed in';
+  if (auth) {
+    onAuthStateChanged(auth, (user) => {
+      const userInfoDiv = document.getElementById('drawer-user-info');
+      if (userInfoDiv) {
+        if (user) {
+          userInfoDiv.innerHTML = `Welcome, <span class="text-[#D92C2C] font-bold">${escapeHtml(user.displayName || user.email || 'User')}</span>`;
+        } else {
+          userInfoDiv.innerHTML = 'Not signed in';
+        }
       }
-    }
-  });
+    });
+  }
   
   // Make closeDrawer globally available for onclick handlers in the HTML string
   window.closeDrawer = closeDrawer;

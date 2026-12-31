@@ -1,6 +1,7 @@
 import { auth, provider, db } from '../firebase.js';
 import { signInWithPopup, signOut, onAuthStateChanged, updateProfile } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
+import { escapeHtml, sanitizeSafeUrl } from '../utils/sanitize.js';
 
 const getInitials = (name) => {
   if (!name) return "👤";
@@ -44,6 +45,16 @@ export function initProfilePopup() {
     }
   });
 
+  if (!auth) {
+    profileContent.innerHTML = `
+      <div class="text-center space-y-2 py-4">
+        <h2 class="text-lg font-bold text-[#1A1A1A]">प्रखर राष्ट्रलोक</h2>
+        <p class="text-sm text-gray-500">लॉगिन सुविधा शीघ्र उपलब्ध होगी।</p>
+      </div>
+    `;
+    return;
+  }
+
   // Firebase auth listener
   onAuthStateChanged(auth, (user) => {
     if (user) {
@@ -86,13 +97,14 @@ export function initProfilePopup() {
         });
       } else {
         // User is signed in and has profile
+        const safePhotoUrl = sanitizeSafeUrl(user.photoURL);
         profileContent.innerHTML = `
-          ${user.photoURL ? 
-            `<img src="${user.photoURL}" class="profile-img w-20 h-20 rounded-full mx-auto mb-4 object-cover" alt="Profile" />` : 
-            `<div class="default-avatar">${getInitials(user.displayName)}</div>`
+          ${safePhotoUrl ? 
+            `<img src="${escapeHtml(safePhotoUrl)}" class="profile-img w-20 h-20 rounded-full mx-auto mb-4 object-cover" alt="Profile" />` : 
+            `<div class="default-avatar">${escapeHtml(getInitials(user.displayName))}</div>`
           }
-          <h2 class="text-xl font-bold text-[#1A1A1A] text-center">${user.displayName}</h2>
-          <p class="text-sm text-gray-500 font-medium mb-6 text-center">${user.email || ''}</p>
+          <h2 class="text-xl font-bold text-[#1A1A1A] text-center">${escapeHtml(user.displayName)}</h2>
+          <p class="text-sm text-gray-500 font-medium mb-6 text-center">${escapeHtml(user.email || '')}</p>
           
           <div class="w-full space-y-3">
             <button id="logout-btn" class="w-full py-3 bg-[#D92C2C] rounded-xl text-white font-bold text-sm hover:bg-red-700 transition-colors cursor-pointer flex items-center justify-center gap-2">

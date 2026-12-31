@@ -1,6 +1,6 @@
 import { parseCustomTags, renderColoredTitle, stripCustomTags, formatOrganicViews, handleNativeShare, extractCustomBadge, extractBadgeFromLabels, formatHindiDate } from '../utils/textParser.js';
 import { BARABANKI_SUBCATEGORIES, getCategoryLabelVariants, PIN_LABEL_VARIANTS, isBarabankiSubcategory, isPostPinned, postMatchesCategory, mergeAndSortBloggerPosts } from '../utils/categoryLabels.js';
-import { BLOGGER_BLOG_ID, BLOGGER_API_KEY, BLOGGER_CACHE_PREFIX } from '../config/blogger.js';
+import { BLOGGER_CACHE_PREFIX } from '../config/blogger.js';
 import { openArticle } from './articleView.js';
 import { renderNewsSkeleton } from './newsSkeleton.js';
 import DOMPurify from 'dompurify';
@@ -150,13 +150,10 @@ export async function fetchNews(category = 'all', loadMore = false) {
   
   
 
-  const blogId = BLOGGER_BLOG_ID;
-  const apiKey = BLOGGER_API_KEY;
-
   const fetchPinnedPosts = async (cacheBuster) => {
     const results = await Promise.allSettled(
       PIN_LABEL_VARIANTS.map(async (pinLabel) => {
-        const pinUrl = `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts?key=${apiKey}&fetchImages=true&maxResults=15&labels=${encodeURIComponent(pinLabel)}${cacheBuster}`;
+        const pinUrl = `/api/blogger/posts?maxResults=15&labels=${encodeURIComponent(pinLabel)}${cacheBuster}`;
         const res = await fetch(pinUrl);
         if (!res.ok) return [];
         const d = await res.json();
@@ -185,7 +182,7 @@ export async function fetchNews(category = 'all', loadMore = false) {
 
       const results = await Promise.allSettled(
         labelsToFetch.map(async ([label, token]) => {
-          let labelUrl = `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts?key=${apiKey}&fetchImages=true&maxResults=${maxResultsCount}&labels=${encodeBloggerLabels(label)}`;
+          let labelUrl = `/api/blogger/posts?maxResults=${maxResultsCount}&labels=${encodeURIComponent(label)}`;
           if (token) {
             labelUrl += `&pageToken=${encodeURIComponent(token)}`;
           }
@@ -226,11 +223,11 @@ export async function fetchNews(category = 'all', loadMore = false) {
     } else {
       let url = '';
       if (currentSearchTerm) {
-        url = `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts/search?q=${encodeURIComponent(currentSearchTerm)}&key=${apiKey}&fetchImages=true&maxResults=15`;
+        url = `/api/blogger/posts?q=${encodeURIComponent(currentSearchTerm)}&maxResults=15`;
       } else {
-        url = `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts?key=${apiKey}&fetchImages=true&maxResults=15`;
+        url = `/api/blogger/posts?maxResults=15`;
         if (nextPageToken) {
-          url += `&pageToken=${nextPageToken}`;
+          url += `&pageToken=${encodeURIComponent(nextPageToken)}`;
         }
         if (labelVariants.length === 1) {
           url += `&labels=${encodeURIComponent(labelVariants[0])}`;
@@ -392,11 +389,8 @@ export async function fetchSpecificArticle(postId) {
   
   
   try {
-    const blogId = BLOGGER_BLOG_ID;
-    const apiKey = BLOGGER_API_KEY;
-
-    let url = `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts/${postId}?key=${apiKey}&fetchImages=true`;
-    const response = await fetch(url + (url.includes("?") ? "&" : "?") + "_t=" + new Date().getTime());
+    let url = `/api/blogger/posts/${encodeURIComponent(postId)}`;
+    const response = await fetch(url + "?_t=" + new Date().getTime());
     if (!response.ok) throw new Error('Network error');
     
     const post = await response.json();
@@ -471,14 +465,11 @@ async function fetchAndRenderHomepageCategories() {
     { id: 'entertainment', labels: ['मनोरंजन'], title: 'मनोरंजन' }
   ];
 
-  const blogId = BLOGGER_BLOG_ID;
-  const apiKey = BLOGGER_API_KEY;
-
   let allPinnedItems = [];
   try {
     const pinResults = await Promise.allSettled(
       PIN_LABEL_VARIANTS.map(async (pinLabel) => {
-        const pinUrl = `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts?labels=${encodeURIComponent(pinLabel)}&key=${apiKey}&fetchImages=true&maxResults=15&_t=${new Date().getTime()}`;
+        const pinUrl = `/api/blogger/posts?labels=${encodeURIComponent(pinLabel)}&maxResults=15&_t=${new Date().getTime()}`;
         const res = await fetch(pinUrl);
         if (!res.ok) return [];
         const d = await res.json();
@@ -499,7 +490,7 @@ async function fetchAndRenderHomepageCategories() {
     try {
       const results = await Promise.allSettled(
         cat.labels.map(async (label) => {
-          const url = `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts?labels=${encodeURIComponent(label)}&key=${apiKey}&fetchImages=true&maxResults=5&_t=${new Date().getTime()}`;
+          const url = `/api/blogger/posts?labels=${encodeURIComponent(label)}&maxResults=5&_t=${new Date().getTime()}`;
           const response = await fetch(url);
           if (!response.ok) throw new Error('Network error');
           const data = await response.json();

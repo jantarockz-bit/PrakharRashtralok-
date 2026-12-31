@@ -1,5 +1,6 @@
 import { db } from '../firebase.js';
 import { doc, getDoc, setDoc, updateDoc, increment } from 'firebase/firestore';
+import { escapeHtml } from '../utils/sanitize.js';
 
 // Get or create device ID for non-logged in users
 function getDeviceId() {
@@ -38,7 +39,7 @@ export async function renderPoll(container, articleId) {
   // Create UI shell
   container.innerHTML = `
     <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 my-6 shadow-sm">
-      <h3 class="font-bold text-[#1A1A1A] text-lg mb-4">\uD83D\uDDF3\uFE0F ${question}</h3>
+      <h3 class="font-bold text-[#1A1A1A] text-lg mb-4">\uD83D\uDDF3\uFE0F ${escapeHtml(question)}</h3>
       <div class="poll-options space-y-3">
         <div class="text-center text-gray-500 text-sm">लोड हो रहा है...</div>
       </div>
@@ -46,6 +47,12 @@ export async function renderPoll(container, articleId) {
   `;
   
   const optionsContainer = container.querySelector('.poll-options');
+  if (!db) {
+    if (optionsContainer) {
+      optionsContainer.innerHTML = '<div class="text-gray-500 text-sm">पोल अभी उपलब्ध नहीं है।</div>';
+    }
+    return;
+  }
   const pollRef = doc(db, 'polls', pollId);
   
   try {
@@ -85,7 +92,7 @@ export async function renderPoll(container, articleId) {
             <div class="relative w-full bg-white border ${isSelected ? 'border-[#D92C2C]' : 'border-gray-200'} rounded-lg overflow-hidden h-12 flex items-center px-4 z-10">
               <div class="absolute top-0 left-0 h-full ${isSelected ? 'bg-red-100' : 'bg-gray-100'} transition-all duration-500 z-0" style="width: ${percent}%"></div>
               <div class="relative z-10 flex justify-between w-full">
-                <span class="font-medium ${isSelected ? 'text-[#D92C2C]' : 'text-gray-700'}">${opt}</span>
+                <span class="font-medium ${isSelected ? 'text-[#D92C2C]' : 'text-gray-700'}">${escapeHtml(opt)}</span>
                 <span class="font-bold ${isSelected ? 'text-[#D92C2C]' : 'text-gray-900'}">${percent}%</span>
               </div>
             </div>
@@ -93,8 +100,8 @@ export async function renderPoll(container, articleId) {
         } else {
           // Voting view
           html += `
-            <button class="w-full bg-white border border-gray-200 hover:border-[#D92C2C] hover:bg-gray-50 rounded-lg h-12 flex items-center justify-between px-4 transition-colors group poll-vote-btn" data-opt="${opt}">
-              <span class="font-medium text-gray-700 group-hover:text-[#D92C2C]">${opt}</span>
+            <button class="w-full bg-white border border-gray-200 hover:border-[#D92C2C] hover:bg-gray-50 rounded-lg h-12 flex items-center justify-between px-4 transition-colors group poll-vote-btn" data-opt="${escapeHtml(opt)}">
+              <span class="font-medium text-gray-700 group-hover:text-[#D92C2C]">${escapeHtml(opt)}</span>
               <div class="w-5 h-5 rounded-full border-2 border-gray-300 group-hover:border-[#D92C2C] flex items-center justify-center"></div>
             </button>
           `;

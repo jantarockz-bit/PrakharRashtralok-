@@ -84,9 +84,7 @@ export default function VideoSection() {
   useEffect(() => {
     async function fetchVideos() {
       try {
-        const API_KEY = 'AIzaSyA6Q7CwHRYglMhjNZH9q9oeWDwomJjmhco';
-        const PLAYLIST_ID = 'UUv2QDxZySS9reFy2ys2dBrw'; // Uploads playlist for @primebharattimes (UCv2QDxZySS9reFy2ys2dBrw)
-        const response = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${PLAYLIST_ID}&maxResults=20&key=${API_KEY}`);
+        const response = await fetch('/api/youtube/videos?maxResults=20');
         
         if (!response.ok) throw new Error('Network response was not ok');
         

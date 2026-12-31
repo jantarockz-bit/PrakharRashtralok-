@@ -1,21 +1,41 @@
-import { initializeApp } from "firebase/app";
+import { initializeApp, getApps } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getDatabase } from "firebase/database";
 
+const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {};
+
 const firebaseConfig = {
-  apiKey: "AIzaSyD0iWOBuhNX8Crgf7ULApcXuHT3p80FKtk",
-  authDomain: "jantarockz-bb45f.firebaseapp.com",
-  databaseURL: "https://jantarockz-bb45f-default-rtdb.firebaseio.com",
-  projectId: "jantarockz-bb45f",
-  storageBucket: "jantarockz-bb45f.firebasestorage.app",
-  messagingSenderId: "984932598428",
-  appId: "1:984932598428:web:e62f0c5b1bb75f2035a359"
+  apiKey: env.VITE_FIREBASE_API_KEY || '',
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || '',
+  databaseURL: env.VITE_FIREBASE_DATABASE_URL || '',
+  projectId: env.VITE_FIREBASE_PROJECT_ID || '',
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || '',
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
+  appId: env.VITE_FIREBASE_APP_ID || '',
 };
 
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const provider = new GoogleAuthProvider();
-export const db = getFirestore(app);
+export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 
-export const rtdb = getDatabase(app);
+let app = null;
+let auth = null;
+let provider = null;
+let db = null;
+let rtdb = null;
+
+if (isFirebaseConfigured) {
+  app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  provider = new GoogleAuthProvider();
+  db = getFirestore(app);
+  if (firebaseConfig.databaseURL) {
+    rtdb = getDatabase(app);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.firebaseApp = app;
+  window.rtdb = rtdb;
+}
+
+export { auth, provider, db, rtdb };

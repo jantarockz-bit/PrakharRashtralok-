@@ -2,7 +2,7 @@ import { parseCustomTags, renderColoredTitle, stripCustomTags, formatOrganicView
 import { initPollWidgets } from './pollWidget.js';
 import { fetchSpecificArticle } from './newsFeed.js';
 import { incrementArticleView, useLiveViewCount } from '../utils/viewTracker.js';
-import { BLOGGER_BLOG_ID, BLOGGER_API_KEY } from '../config/blogger.js';
+import { sanitizeRichHtml } from '../utils/sanitize.js';
 
 export function openArticle(articleData) {
   const container = document.getElementById('article-view');
@@ -31,16 +31,16 @@ export function openArticle(articleData) {
 
   container.innerHTML = `
     <div class="sticky top-0 z-10 bg-white shadow-sm flex items-center justify-between px-4 h-14">
-      <button onclick="window.closeArticleView()" class="text-gray-800 p-1 cursor-pointer">
+      <button id="article-back-btn" class="text-gray-800 p-1 cursor-pointer">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
       </button>
       <div class="flex items-center gap-2">
-        <button id="bookmark-btn-${articleData.id}" onclick="window.toggleBookmark(event, '${articleData.id}', '${encodeURIComponent(stripCustomTags(articleData.title))}', '${articleData.thumbnail || ''}')" aria-label="Bookmark article" class="text-gray-800 hover:text-black px-2 py-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer flex items-center justify-center">
-          <svg class="w-5 h-5 \${window.isBookmarked('${articleData.id}') ? 'fill-[#D92C2C] text-[#D92C2C]' : 'fill-none text-gray-800'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+        <button id="bookmark-btn-${articleData.id}" aria-label="Bookmark article" class="text-gray-800 hover:text-black px-2 py-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer flex items-center justify-center">
+          <svg class="w-5 h-5 ${window.isBookmarked && window.isBookmarked(articleData.id) ? 'fill-[#D92C2C] text-[#D92C2C]' : 'fill-none text-gray-800'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
             <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path>
           </svg>
         </button>
-        <button onclick="window.handleNativeShare(event, '${encodeURIComponent(stripCustomTags(articleData.title))}', '${articleData.id}')" aria-label="Share article" class="text-gray-800 hover:text-black px-3 py-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-bold bg-gray-100">
+        <button id="article-share-top" aria-label="Share article" class="text-gray-800 hover:text-black px-3 py-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-bold bg-gray-100">
         <svg class="w-4 h-4 text-gray-800 stroke-[2.5]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="18" cy="5" r="3"></circle>
           <circle cx="6" cy="12" r="3"></circle>
@@ -57,7 +57,7 @@ export function openArticle(articleData) {
           ${formattedUpdated ? `<p class="article-date text-gray-600 font-medium text-sm underline">${formattedUpdated}</p>` : ''}
           <span id="view-count-${articleData.id}" class="flex items-center gap-1 text-[#D92C2C] font-bold text-sm bg-red-50 px-2 py-0.5 rounded-full border border-red-100"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-block"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> <span>Views: ...</span></span>
           
-          <button id="tts-btn" onclick="window.toggleTTS()" class="flex items-center gap-1.5 px-3 py-1 rounded-full border border-gray-200 bg-gray-50 text-gray-700 font-bold text-xs transition-colors shadow-sm ml-auto cursor-pointer">
+          <button id="tts-btn" class="flex items-center gap-1.5 px-3 py-1 rounded-full border border-gray-200 bg-gray-50 text-gray-700 font-bold text-xs transition-colors shadow-sm ml-auto cursor-pointer">
             <svg id="tts-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -69,11 +69,11 @@ export function openArticle(articleData) {
       </div>
       
       <div class="article-content text-base text-gray-800 leading-relaxed overflow-x-hidden break-words ${isLiveBlog ? 'live-timeline-container' : ''}">
-        ${parseImageCaptions(parsePolls(parseSocialLinks(parseCustomTags(contentHtml))))}
+        ${sanitizeRichHtml(parseImageCaptions(parsePolls(parseSocialLinks(parseCustomTags(contentHtml)))))}
       </div>
       
       <div class="mt-6 flex items-center justify-end border-t border-gray-100 pt-4">
-        <button onclick="window.handleNativeShare(event, '${encodeURIComponent(stripCustomTags(articleData.title))}', '${articleData.id}')" class="inline-flex items-center text-gray-800 hover:text-black font-bold text-xs bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-full transition-colors cursor-pointer">
+        <button id="article-share-bottom" class="inline-flex items-center text-gray-800 hover:text-black font-bold text-xs bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-full transition-colors cursor-pointer">
           <svg class="w-3.5 h-3.5 text-gray-800 mr-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="18" cy="5" r="3"></circle>
             <circle cx="6" cy="12" r="3"></circle>
@@ -98,6 +98,19 @@ export function openArticle(articleData) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   container.classList.remove('hidden');
   document.body.classList.add('overflow-hidden');
+
+  const safeTitleEncoded = encodeURIComponent(stripCustomTags(articleData.title));
+  container.querySelector('#article-back-btn')?.addEventListener('click', () => window.closeArticleView?.());
+  container.querySelector(`#bookmark-btn-${CSS.escape(String(articleData.id))}`)?.addEventListener('click', (e) => {
+    window.toggleBookmark?.(e, articleData.id, safeTitleEncoded, articleData.thumbnail || '');
+  });
+  container.querySelector('#article-share-top')?.addEventListener('click', (e) => {
+    window.handleNativeShare?.(e, safeTitleEncoded, articleData.id);
+  });
+  container.querySelector('#article-share-bottom')?.addEventListener('click', (e) => {
+    window.handleNativeShare?.(e, safeTitleEncoded, articleData.id);
+  });
+  container.querySelector('#tts-btn')?.addEventListener('click', () => window.toggleTTS?.());
   
   // Clean up any stray iframes or very large images that might break layout from Blogger HTML
   const contentImages = container.querySelectorAll('.article-content img');
@@ -105,7 +118,8 @@ export function openArticle(articleData) {
     // Skip lightbox for youtube facade thumbnail
     if (img.closest('.youtube-facade')) return;
     
-    img.classList.add('w-full', 'h-auto', 'rounded', 'mt-2', 'mb-4', 'shadow-sm', 'cursor-pointer');
+    img.classList.add('loaded', 'w-full', 'h-auto', 'rounded', 'mt-2', 'mb-4', 'shadow-sm', 'cursor-pointer');
+    img.addEventListener('load', () => img.classList.add('loaded'));
     img.addEventListener('click', (e) => {
       e.preventDefault();
       window.openLightbox(img.src);
@@ -121,16 +135,7 @@ export function openArticle(articleData) {
     }
   });
 
-  // Dynamically execute <script> tags injected from Blogger HTML (Twitter, Instagram, Facebook, etc.)
-  const contentScripts = container.querySelectorAll('.article-content script');
-  contentScripts.forEach(oldScript => {
-    const newScript = document.createElement('script');
-    Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
-    if (oldScript.innerHTML) {
-      newScript.innerHTML = oldScript.innerHTML;
-    }
-    oldScript.parentNode.replaceChild(newScript, oldScript);
-  });
+  // Third-party social embeds are hydrated safely below via official SDKs only
 
   // Re-trigger social media parser widgets if SDKs are already loaded
   if (window.twttr && window.twttr.widgets) {
@@ -195,9 +200,6 @@ export function openArticle(articleData) {
 }
 
 async function fetchLatestNewsForArticle(currentPostId, category) {
-  const blogId = BLOGGER_BLOG_ID;
-  const apiKey = BLOGGER_API_KEY;
-  
   const container = document.getElementById('latest-news-container');
   const grid = document.getElementById('latest-news-grid');
   if (!container || !grid) return;
@@ -205,7 +207,7 @@ async function fetchLatestNewsForArticle(currentPostId, category) {
   container.classList.remove('hidden');
   
   try {
-    const url = `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts?fetchImages=true&maxResults=10&key=${apiKey}`;
+    const url = `/api/blogger/posts?maxResults=10`;
     const response = await fetch(url);
     if (!response.ok) throw new Error('Network error');
     
