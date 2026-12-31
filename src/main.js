@@ -165,9 +165,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         ptrIndicator.style.transform = 'translateY(16px)';
         
         try {
-          // Trigger refresh for current category
+          // Trigger refresh for current category (or active Barabanki subcategory)
           const activeTab = document.querySelector('.category-tab.text-\\[\\#D92C2C\\]');
-          const category = activeTab ? activeTab.getAttribute('data-category') : 'all';
+          let category = activeTab ? activeTab.getAttribute('data-category') : 'all';
+          if (category === 'barabanki') {
+            const activeSub = document.querySelector('.barabanki-subtab.bg-\\[\\#D92C2C\\]');
+            if (activeSub) {
+              category = activeSub.getAttribute('data-subcategory') || 'barabanki';
+            }
+          }
           await fetchNews(category, false);
         } finally {
           ptrIndicator.style.transform = 'translateY(-100px)';
@@ -199,6 +205,9 @@ window.fetchCategoryFeed = function(category) {
          if (icon && !icon.className.includes('text-red-500')) icon.classList.remove('text-[#D92C2C]');
        }
      });
+  }
+  if (window.syncBarabankiSubtabs) {
+    window.syncBarabankiSubtabs(category);
   }
   fetchNews(category); 
 };

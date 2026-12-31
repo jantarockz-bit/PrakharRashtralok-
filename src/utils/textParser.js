@@ -187,6 +187,18 @@ export function formatOrganicViews(postOrViews) {
   return baseViews.toLocaleString('en-IN') + ' Views';
 }
 
+function showShareToast(message) {
+  if (typeof document === 'undefined') return;
+  const existing = document.getElementById('share-toast-msg');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.id = 'share-toast-msg';
+  toast.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 bg-[#1A1A1A] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg z-[300]';
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2500);
+}
+
 export function handleNativeShare(event, titleEncoded, postId) {
   if (event && event.stopPropagation) {
     event.stopPropagation();
@@ -199,7 +211,7 @@ export function handleNativeShare(event, titleEncoded, postId) {
   if (navigator.share) {
     navigator.share({
       title: title,
-      text: title,
+      text: `${title} - प्रखर राष्ट्रलोक`,
       url: articleUrl
     }).catch((err) => {
       if (err.name !== 'AbortError') {
@@ -208,12 +220,12 @@ export function handleNativeShare(event, titleEncoded, postId) {
     });
   } else if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(articleUrl).then(() => {
-      alert('Link copied to clipboard!');
+      showShareToast('खबर का लिंक कॉपी हो गया!');
     }).catch(() => {
-      alert('Link: ' + articleUrl);
+      showShareToast('लिंक: ' + articleUrl);
     });
   } else {
-    alert('Link: ' + articleUrl);
+    showShareToast('लिंक: ' + articleUrl);
   }
 }
 

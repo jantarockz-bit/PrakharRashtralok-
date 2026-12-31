@@ -15,31 +15,21 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/jpeg" href="/assets/aistudio/1798543043046_0d120cca.jpg">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PRAKHAR RASHTRALOK - Barabanki news special</title>
-    <meta name="description" content="Barabanki news special">
+    <title>प्रखर राष्ट्रलोक - बाराबंकी न्यूज़ स्पेशल | Prakhar Rashtralok</title>
+    <meta name="description" content="प्रखर राष्ट्रलोक हिन्दी दैनिक अखबार (RNI: UPBIL/26/A9096) - बाराबंकी, उत्तर प्रदेश व देश-विदेश की ताज़ा ख़बरें पढ़ें।">
     <meta name="keywords" content="Hindi News, Prakhar Rashtralok, Barabanki News, Latest News, Local News, National News, UP News, Politics">
-    <meta property="og:title" content="PRAKHAR RASHTRALOK">
-    <meta property="og:description" content="Barabanki news special">
+    <meta property="og:title" content="प्रखर राष्ट्रलोक - बाराबंकी न्यूज़ स्पेशल | Prakhar Rashtralok">
+    <meta property="og:description" content="प्रखर राष्ट्रलोक हिन्दी दैनिक अखबार (RNI: UPBIL/26/A9096) - बाराबंकी, उत्तर प्रदेश व देश-विदेश की ताज़ा ख़बरें पढ़ें।">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://jantarockz.in/">
-    <meta property="og:site_name" content="PRAKHAR RASHTRALOK">
-
-    
-    
-    <link rel="canonical" href="https://jantarockz.in/">
-    
-    <!-- Open Graph / Facebook -->
-    
-    
-    
-    
-    
-    
+    <meta property="og:site_name" content="प्रखर राष्ट्रलोक हिन्दी दैनिक अखबार">
+    <meta property="og:image" content="/assets/aistudio/1798543043046_0d120cca.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Janta Rockz | Latest Varanasi & UP News in Hindi">
-    <meta name="twitter:description" content="Janta Rockz is a trusted, RNI-registered (UPMUL/25/A4910) Hindi news network in Varanasi. Read the latest breaking news, UP politics, crime updates, sports, and local Banaras news.">
+    <meta name="twitter:title" content="प्रखर राष्ट्रलोक - बाराबंकी न्यूज़ स्पेशल | Prakhar Rashtralok">
+    <meta name="twitter:description" content="प्रखर राष्ट्रलोक हिन्दी दैनिक अखबार (RNI: UPBIL/26/A9096) - बाराबंकी, उत्तर प्रदेश व देश-विदेश की ताज़ा ख़बरें पढ़ें।">
     <meta name="twitter:image" content="/assets/aistudio/1798543043046_0d120cca.jpg">
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/assets/aistudio/1798543043046_0d120cca.jpg" />
@@ -99,6 +89,9 @@
       button, .login-btn {
         border-radius: var(--btn-radius);
       }
+      button.category-tab {
+        border-radius: 0;
+      }
 
       .news-card, .profile-card, .popup-content {
         border-radius: var(--card-radius);
@@ -126,8 +119,22 @@
         from { opacity: 0; }
         to { opacity: 1; }
       }
+      @keyframes slideInRight {
+        0% { opacity: 0.25; transform: translate3d(44px, 0, 0); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0); }
+      }
+      @keyframes slideInLeft {
+        0% { opacity: 0.25; transform: translate3d(-44px, 0, 0); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0); }
+      }
       .fade-in-content {
         animation: fadeIn 0.4s ease-out;
+      }
+      .slide-from-right {
+        animation: slideInRight 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .slide-from-left {
+        animation: slideInLeft 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
       }
       .live-badge { color: red; animation: blinker 1s linear infinite; margin-right: 8px; font-weight: bold; font-size: 0.9em; }
       @keyframes blinker { 50% { opacity: 0; } }
@@ -308,9 +315,9 @@
       });
     </script>
     <div id="app-header"></div>
-    <div id="home-view" class="block">
+    <div id="home-view" class="block overflow-x-hidden">
       <div id="category-tabs" class="no-scrollbar"></div>
-      <div id="news-feed" class="bg-gray-100 no-scrollbar"></div>
+      <div id="news-feed" class="bg-gray-100 no-scrollbar overflow-x-hidden"></div>
     </div>
     <div id="video-view" class="hidden w-full h-full pb-20"></div>
     <div id="epaper-view" class="hidden w-full h-full pb-20"></div>

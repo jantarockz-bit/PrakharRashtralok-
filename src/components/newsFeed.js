@@ -1,5 +1,5 @@
 import { parseCustomTags, renderColoredTitle, stripCustomTags, formatOrganicViews, handleNativeShare, extractCustomBadge, extractBadgeFromLabels, formatHindiDate } from '../utils/textParser.js';
-import { getCategoryLabelVariants, PIN_LABEL_VARIANTS, isPostPinned, postMatchesCategory, mergeAndSortBloggerPosts } from '../utils/categoryLabels.js';
+import { BARABANKI_SUBCATEGORIES, getCategoryLabelVariants, PIN_LABEL_VARIANTS, isBarabankiSubcategory, isPostPinned, postMatchesCategory, mergeAndSortBloggerPosts } from '../utils/categoryLabels.js';
 import { BLOGGER_BLOG_ID, BLOGGER_API_KEY, BLOGGER_CACHE_PREFIX } from '../config/blogger.js';
 import { openArticle } from './articleView.js';
 import { renderNewsSkeleton } from './newsSkeleton.js';
@@ -73,6 +73,7 @@ let globalNewsData = [];
 let nextPageToken = null;
 let multiLabelPageTokens = {};
 let isFetching = false;
+let activeCategoryFetchId = 0;
 let currentCategory = 'all';
 let currentSearchTerm = '';
 let scrollObserver = null;
@@ -99,8 +100,9 @@ export function getRelatedArticles(category, currentArticleId) {
 }
 
 export async function fetchNews(category = 'all', loadMore = false) {
-  if (isFetching) return;
+  if (loadMore && isFetching) return;
   isFetching = true;
+  const myFetchId = loadMore ? activeCategoryFetchId : ++activeCategoryFetchId;
 
   const container = document.getElementById('news-feed');
   
@@ -135,6 +137,7 @@ export async function fetchNews(category = 'all', loadMore = false) {
 
     if (container && globalNewsData.length === 0) {
       container.innerHTML = renderNewsSkeleton(category === 'all' && currentSearchTerm === '' ? 'home' : 'category');
+      applyFeedSlideAnimation(container);
     }
   } else if (container) {
     const loader = document.createElement('div');
@@ -172,6 +175,9 @@ export async function fetchNews(category = 'all', loadMore = false) {
     const pinnedPromise = !loadMore && !currentSearchTerm ? fetchPinnedPosts(cacheBuster) : Promise.resolve([]);
     let fetchedItems = [];
 
+    const encodeBloggerLabels = (label) => String(label).split(',').map((s) => encodeURIComponent(s.trim())).join(',');
+    const maxResultsCount = isBarabankiSubcategory(currentCategory) ? 25 : 15;
+
     if (!currentSearchTerm && labelVariants.length > 1) {
       const labelsToFetch = loadMore
         ? Object.entries(multiLabelPageTokens).filter(([, token]) => Boolean(token))
@@ -179,7 +185,7 @@ export async function fetchNews(category = 'all', loadMore = false) {
 
       const results = await Promise.allSettled(
         labelsToFetch.map(async ([label, token]) => {
-          let labelUrl = `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts?key=${apiKey}&fetchImages=true&maxResults=15&labels=${encodeURIComponent(label)}`;
+          let labelUrl = `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts?key=${apiKey}&fetchImages=true&maxResults=${maxResultsCount}&labels=${encodeBloggerLabels(label)}`;
           if (token) {
             labelUrl += `&pageToken=${encodeURIComponent(token)}`;
           }
@@ -198,7 +204,10 @@ export async function fetchNews(category = 'all', loadMore = false) {
         if (result.status === 'fulfilled') {
           anySucceeded = true;
           const { label, data } = result.value;
-          itemLists.push(data.items || []);
+          const items = currentCategory === 'all'
+            ? (data.items || [])
+            : (data.items || []).filter((post) => postMatchesCategory(post, currentCategory));
+          itemLists.push(items);
           if (data.nextPageToken) {
             nextTokens[label] = data.nextPageToken;
           }
@@ -322,6 +331,10 @@ export async function fetchNews(category = 'all', loadMore = false) {
       }
     }
 
+    if (!loadMore && myFetchId !== activeCategoryFetchId) {
+      return globalNewsData;
+    }
+
     if (loadMore) {
       const oldLength = globalNewsData.length;
       globalNewsData = [...globalNewsData, ...newPosts];
@@ -354,6 +367,9 @@ export async function fetchNews(category = 'all', loadMore = false) {
     
     return globalNewsData;
   } catch (error) {
+    if (!loadMore && myFetchId !== activeCategoryFetchId) {
+      return globalNewsData;
+    }
     console.log('Error fetching from Blogger API:', error);
     if (container && !loadMore && globalNewsData.length === 0) {
        container.innerHTML = `<div class="p-8 text-center text-red-500 font-medium">Failed to load news. Ensure Blogger API credentials are set.</div>`;
@@ -361,7 +377,9 @@ export async function fetchNews(category = 'all', loadMore = false) {
     return globalNewsData.length > 0 ? globalNewsData : [];
   } finally {
     // React state equivalent: setIsLoading(false) / setIsRefreshing(false)
-    isFetching = false;
+    if (loadMore || myFetchId === activeCategoryFetchId) {
+      isFetching = false;
+    }
     
     if (container) {
        const loader = document.getElementById('infinite-scroll-loader');
@@ -541,9 +559,20 @@ async function fetchAndRenderHomepageCategories() {
           await Promise.all(promises);
         }
 
+        const barabankiSubChipsHtml = cat.id === 'barabanki'
+          ? `<div class="flex overflow-x-auto no-scrollbar items-center gap-2 mx-3 mb-3 pb-1">
+              ${BARABANKI_SUBCATEGORIES.filter(s => s.id !== 'all').map(sub => `
+                <button onclick="window.selectBarabankiSubcategory('${sub.id}')" class="bg-gray-100 text-[#1A1A1A] border border-gray-200 font-medium text-xs px-3 py-1.5 rounded-lg whitespace-nowrap flex items-center gap-1.5 hover:bg-[#D92C2C] hover:text-white hover:border-[#D92C2C] transition-colors cursor-pointer">
+                  <i class="${sub.icon} text-[11px]"></i> ${sub.name}
+                </button>
+              `).join('')}
+            </div>`
+          : '';
+
         // Render HTML
         let html = `<div class="mb-6">`;
-        html += `<h2 class="text-xl font-black text-[#1A1A1A] mb-4 border-l-4 border-[var(--primary-color)] pl-2 mx-3">${cat.title}</h2>`;
+        html += `<h2 class="text-xl font-black text-[#1A1A1A] mb-3 border-l-4 border-[var(--primary-color)] pl-2 mx-3">${cat.title}</h2>`;
+        html += barabankiSubChipsHtml;
         html += `<div class="flex flex-col">`;
         if (posts[0]) html += window.renderFullPhotoCardRef(posts[0]);
         if (posts.length > 1) {
@@ -556,13 +585,36 @@ async function fetchAndRenderHomepageCategories() {
         html += `</div></div>`;
         container.innerHTML = html;
       } else {
-        container.innerHTML = `<div class="mb-6"><h2 class="text-xl font-black text-[#1A1A1A] mb-4 border-l-4 border-[var(--primary-color)] pl-2 mx-3">${cat.title}</h2><div class="p-4 text-center text-gray-500 bg-white rounded-xl border border-gray-200">इस केटेगरी में अभी कोई ताज़ा खबर नहीं है।</div></div>`;
+        const barabankiEmptyChipsHtml = cat.id === 'barabanki'
+          ? `<div class="flex overflow-x-auto no-scrollbar items-center gap-2 mx-3 mb-3 pb-1">
+              ${BARABANKI_SUBCATEGORIES.filter(s => s.id !== 'all').map(sub => `
+                <button onclick="window.selectBarabankiSubcategory('${sub.id}')" class="bg-gray-100 text-[#1A1A1A] border border-gray-200 font-medium text-xs px-3 py-1.5 rounded-lg whitespace-nowrap flex items-center gap-1.5 hover:bg-[#D92C2C] hover:text-white hover:border-[#D92C2C] transition-colors cursor-pointer">
+                  <i class="${sub.icon} text-[11px]"></i> ${sub.name}
+                </button>
+              `).join('')}
+            </div>`
+          : '';
+        container.innerHTML = `<div class="mb-6"><h2 class="text-xl font-black text-[#1A1A1A] mb-3 border-l-4 border-[var(--primary-color)] pl-2 mx-3">${cat.title}</h2>${barabankiEmptyChipsHtml}<div class="p-4 text-center text-gray-500 bg-white rounded-xl border border-gray-200">इस केटेगरी में अभी कोई ताज़ा खबर नहीं है।</div></div>`;
       }
     } catch (e) {
       console.warn("Error fetching category", cat.label, e);
       container.innerHTML = '';
     }
   }
+}
+
+function applyFeedSlideAnimation(container) {
+  container.style.animation = 'none';
+  container.offsetHeight; // trigger reflow
+  const slideDir = window.__categorySlideDirection;
+  if (slideDir === 'right') {
+    container.style.animation = 'slideInRight 0.34s cubic-bezier(0.22, 1, 0.36, 1) both';
+  } else if (slideDir === 'left') {
+    container.style.animation = 'slideInLeft 0.34s cubic-bezier(0.22, 1, 0.36, 1) both';
+  } else {
+    container.style.animation = 'fadeIn 0.35s ease-out both';
+  }
+  window.__categorySlideDirection = null;
 }
 
 export function renderNews(data, isAppend = false, newPosts = [], oldLength = 0) {
@@ -572,6 +624,7 @@ export function renderNews(data, isAppend = false, newPosts = [], oldLength = 0)
   
   if (data.length === 0) {
     container.innerHTML = `<div class="p-8 text-center text-gray-500 font-medium">कोई खबर नहीं मिली।</div>`;
+    applyFeedSlideAnimation(container);
     return;
   }
 
@@ -742,9 +795,7 @@ export function renderNews(data, isAppend = false, newPosts = [], oldLength = 0)
     }
 
     container.innerHTML = html;
-    container.style.animation = 'none';
-    container.offsetHeight; // trigger reflow
-    container.style.animation = 'fadeIn 0.4s ease-out';
+    applyFeedSlideAnimation(container);
   }
   
   if (scrollObserver) {

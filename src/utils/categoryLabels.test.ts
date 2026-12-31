@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BARABANKI_SUBCATEGORIES,
   getCategoryLabelVariants,
+  isBarabankiSubcategory,
   isPostPinned,
   postMatchesCategory,
   mergeAndSortBloggerPosts,
@@ -19,6 +21,34 @@ test('getCategoryLabelVariants includes both Hindi and English variants for bara
 test('getCategoryLabelVariants returns empty array for all and search', () => {
   assert.deepEqual(getCategoryLabelVariants('all'), []);
   assert.deepEqual(getCategoryLabelVariants('search'), []);
+});
+
+test('BARABANKI_SUBCATEGORIES contains all 5 requested subcategories plus सभी', () => {
+  const names = BARABANKI_SUBCATEGORIES.map((s) => s.name);
+  assert.deepEqual(names, ['सभी', 'अपराध', 'राजनीति', 'शिक्षा', 'स्वास्थ्य', 'विज्ञापन/शुभकामनाए']);
+  assert.equal(isBarabankiSubcategory('barabanki-crime'), true);
+  assert.equal(isBarabankiSubcategory('barabanki-ads'), true);
+  assert.equal(isBarabankiSubcategory('barabanki'), false);
+});
+
+test('postMatchesCategory matches Barabanki subcategories accurately without leaking non-Barabanki posts', () => {
+  const bbkCrime = { id: '1', labels: ['बाराबंकी', 'अपराध'] };
+  const bbkPolitics = { id: '2', labels: ['Barabanki', 'राजनीति'] };
+  const nationalPolitics = { id: '3', labels: ['देश', 'राजनीति'] };
+  const bbkEducation = { id: '4', labels: ['बाराबंकी शिक्षा'] };
+  const bbkHealth = { id: '5', labels: ['barabanki', 'Health'] };
+  const bbkAds = { id: '6', labels: ['बाराबंकी', 'शुभकामनाएं'] };
+  const bbkAdsSlash = { id: '7', labels: ['बाराबंकी', 'विज्ञापन/शुभकामनाए'] };
+
+  assert.equal(postMatchesCategory(bbkCrime, 'barabanki-crime'), true);
+  assert.equal(postMatchesCategory(bbkCrime, 'barabanki'), true);
+  assert.equal(postMatchesCategory(bbkPolitics, 'barabanki-politics'), true);
+  assert.equal(postMatchesCategory(nationalPolitics, 'barabanki-politics'), false);
+  assert.equal(postMatchesCategory(bbkEducation, 'barabanki-education'), true);
+  assert.equal(postMatchesCategory(bbkEducation, 'barabanki'), true);
+  assert.equal(postMatchesCategory(bbkHealth, 'barabanki-health'), true);
+  assert.equal(postMatchesCategory(bbkAds, 'barabanki-ads'), true);
+  assert.equal(postMatchesCategory(bbkAdsSlash, 'barabanki-ads'), true);
 });
 
 test('isPostPinned detects PIN, Pin, pin, and पिन tags', () => {
@@ -41,10 +71,11 @@ test('extractBadgeFromLabels strips PIN/Pin/पिन from regularCategories and
   assert.deepEqual(hindiRes.regularCategories, ['उत्तर प्रदेश']);
 });
 
-test('postMatchesCategory matches pinned posts to their category', () => {
-  const post = { id: '1', labels: ['PIN', 'barabanki'] };
+test('postMatchesCategory matches pinned posts to their category and subcategory', () => {
+  const post = { id: '1', labels: ['PIN', 'barabanki', 'शिक्षा'] };
   assert.equal(postMatchesCategory(post, 'all'), true);
   assert.equal(postMatchesCategory(post, 'barabanki'), true);
+  assert.equal(postMatchesCategory(post, 'barabanki-education'), true);
   assert.equal(postMatchesCategory(post, 'crime'), false);
 });
 

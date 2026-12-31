@@ -85,7 +85,7 @@ export function renderSideDrawer() {
         <li><a href="#" class="flex items-center gap-3 py-3 px-4 text-[#1A1A1A] font-medium rounded-lg transition-all duration-200 active:scale-95 active:opacity-80 active:bg-gray-100 hover:bg-gray-50 cursor-pointer" style="-webkit-tap-highlight-color: transparent;" onclick="window.closeDrawer(); window.shareApp(); return false;"><i class="fa-solid fa-share-nodes text-gray-400 w-5 text-center"></i>Share App</a></li>
       </ul>
     </div>
-    <div id="drawer-user-info" class="p-4 border-t border-gray-100 text-center text-xs font-medium text-gray-500">
+    <div id="drawer-user-info" class="hidden p-4 border-t border-gray-100 text-center text-xs font-medium text-gray-500">
       Loading...
     </div>
   `;
