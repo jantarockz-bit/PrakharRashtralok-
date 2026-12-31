@@ -184,9 +184,8 @@
           <p class="text-xs text-gray-500 mt-0.5">सभी आवश्यक (*) फ़ील्ड भरें ताकि हम आपसे जल्द संपर्क कर सकें</p>
         </div>
 
-        <!-- Netlify Forms Enabled Form -->
-        <form name="job-application" method="POST" data-netlify="true">
-          <input type="hidden" name="form-name" value="job-application" />
+        <!-- Dual Email + WhatsApp Application Form -->
+        <form id="job-application-form" novalidate>
           <div class="space-y-5">
             <!-- Full Name -->
             <div>
@@ -290,18 +289,66 @@
               ></textarea>
             </div>
 
+            <!-- Inline Validation Error -->
+            <div id="form-error-banner" class="hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-[#D92C2C]"></div>
+
             <!-- Submit Button -->
             <div class="pt-2">
               <button 
+                id="submit-job-btn"
                 type="submit" 
-                class="w-full bg-[#D92C2C] hover:bg-[#b82424] text-white font-bold py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer text-base"
+                class="w-full bg-[#D92C2C] hover:bg-[#b82424] text-white font-bold py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer text-base disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <i class="fa-solid fa-paper-plane text-white"></i>
-                <span>Submit Application (आवेदन जमा करें)</span>
+                <span id="submit-job-btn-text">Submit Application (आवेदन जमा करें)</span>
               </button>
+              <p class="text-[11px] text-gray-500 text-center mt-2">
+                सबमिट करने पर आपका आवेदन हमारे Email पर भेजा जाएगा और WhatsApp से भेजने का विकल्प खुलेगा।
+              </p>
             </div>
           </div>
         </form>
+
+        <!-- Success Confirmation & WhatsApp Handoff Card -->
+        <div id="form-success-card" class="hidden text-center py-4 space-y-4">
+          <div class="w-14 h-14 mx-auto rounded-full bg-green-100 text-green-600 flex items-center justify-center text-2xl">
+            <i class="fa-solid fa-circle-check"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-black text-gray-900">आवेदन तैयार / जमा हो गया!</h3>
+            <p id="email-status-text" class="text-sm text-gray-600 mt-1.5 leading-relaxed"></p>
+          </div>
+          <div class="pt-2 space-y-3">
+            <a
+              id="whatsapp-send-link"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full bg-[#25D366] hover:bg-[#1ebe57] text-white font-bold py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5 text-base"
+            >
+              <i class="fa-brands fa-whatsapp text-xl"></i>
+              <span>WhatsApp पर भी तुरंत भेजें</span>
+            </a>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+              <a
+                id="mailto-fallback-link"
+                href="#"
+                class="text-xs font-bold text-[#D92C2C] hover:underline flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-envelope"></i>
+                <span>ईमेल ऐप से कॉपी भेजें</span>
+              </a>
+              <span class="hidden sm:inline text-gray-300">|</span>
+              <button
+                id="reset-job-form-btn"
+                type="button"
+                class="text-xs font-bold text-gray-600 hover:text-gray-900 cursor-pointer underline"
+              >
+                नया आवेदन भरें
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Additional Company Details / Information Card -->
@@ -365,6 +412,117 @@
       if (menuBtn) menuBtn.addEventListener('click', openDrawer);
       if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
       if (overlay) overlay.addEventListener('click', closeDrawer);
+    </script>
+
+    <script type="module">
+      import {
+        JOB_FORMSUBMIT_URL,
+        JOB_TARGET_EMAIL,
+        validateJobApplication,
+        buildWhatsAppApplicationUrl,
+        buildEmailApplicationPayload,
+        buildMailtoFallbackUrl,
+      } from '/src/utils/jobApplication.js';
+
+      const form = document.getElementById('job-application-form');
+      const errorBanner = document.getElementById('form-error-banner');
+      const submitBtn = document.getElementById('submit-job-btn');
+      const submitBtnText = document.getElementById('submit-job-btn-text');
+      const successCard = document.getElementById('form-success-card');
+      const emailStatusText = document.getElementById('email-status-text');
+      const whatsappSendLink = document.getElementById('whatsapp-send-link');
+      const mailtoFallbackLink = document.getElementById('mailto-fallback-link');
+      const resetBtn = document.getElementById('reset-job-form-btn');
+
+      function showFormError(message) {
+        if (!errorBanner) return;
+        errorBanner.textContent = message;
+        errorBanner.classList.remove('hidden');
+      }
+
+      function clearFormError() {
+        if (!errorBanner) return;
+        errorBanner.textContent = '';
+        errorBanner.classList.add('hidden');
+      }
+
+      if (form) {
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          clearFormError();
+
+          const rawData = {
+            fullName: document.getElementById('fullName')?.value || '',
+            email: document.getElementById('email')?.value || '',
+            phoneNumber: document.getElementById('phoneNumber')?.value || '',
+            role: document.getElementById('role')?.value || '',
+            experience: document.getElementById('experience')?.value || '',
+          };
+
+          const validation = validateJobApplication(rawData);
+          if (!validation.valid) {
+            showFormError(validation.error);
+            return;
+          }
+
+          const data = validation.normalized;
+          if (submitBtn) submitBtn.disabled = true;
+          if (submitBtnText) submitBtnText.textContent = 'आवेदन भेजा जा रहा है...';
+
+          let emailSent = false;
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 7000);
+
+          try {
+            const response = await fetch(JOB_FORMSUBMIT_URL, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+              },
+              body: JSON.stringify(buildEmailApplicationPayload(data)),
+              signal: controller.signal,
+            });
+            if (response.ok) {
+              emailSent = true;
+            }
+          } catch (err) {
+            console.warn('FormSubmit AJAX fallback triggered:', err);
+          } finally {
+            clearTimeout(timeoutId);
+          }
+
+          if (whatsappSendLink) {
+            whatsappSendLink.href = buildWhatsAppApplicationUrl(data);
+          }
+          if (mailtoFallbackLink) {
+            mailtoFallbackLink.href = buildMailtoFallbackUrl(data);
+          }
+          if (emailStatusText) {
+            emailStatusText.textContent = emailSent
+              ? `आपका विवरण ईमेल (${JOB_TARGET_EMAIL}) पर सफलतापूर्वक भेज दिया गया है। अब अंतिम स्टेप के लिए नीचे हरे बटन पर टैप करके WhatsApp पर भी भेजें:`
+              : `ऑटो-ईमेल कनेक्ट नहीं हो सका, लेकिन आप नीचे हरे बटन से सीधे WhatsApp पर और नीचे ईमेल लिंक से अपना आवेदन भेज सकते हैं:`;
+          }
+
+          form.classList.add('hidden');
+          if (successCard) {
+            successCard.classList.remove('hidden');
+            successCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+
+          if (submitBtn) submitBtn.disabled = false;
+          if (submitBtnText) submitBtnText.textContent = 'Submit Application (आवेदन जमा करें)';
+        });
+      }
+
+      if (resetBtn && form && successCard) {
+        resetBtn.addEventListener('click', () => {
+          form.reset();
+          clearFormError();
+          successCard.classList.add('hidden');
+          form.classList.remove('hidden');
+        });
+      }
     </script>
   </body>
 </html>
