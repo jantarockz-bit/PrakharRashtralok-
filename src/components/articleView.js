@@ -1,15 +1,11 @@
 import { parseCustomTags, renderColoredTitle, stripCustomTags, formatOrganicViews, parseSocialLinks, parseImageCaptions, formatHindiDate, parsePolls } from '../utils/textParser.js';
 import { initPollWidgets } from './pollWidget.js';
 import { fetchSpecificArticle } from './newsFeed.js';
-import { incrementArticleView, useLiveViewCount } from '../utils/viewTracker.js';
 import { sanitizeRichHtml } from '../utils/sanitize.js';
 
 export function openArticle(articleData) {
   const container = document.getElementById('article-view');
   if (!container) return;
-
-  // 1. Remove All Delays: Trigger instant unrestricted increment API
-  incrementArticleView(articleData.id);
 
   const contentHtml = articleData.htmlContent || '';
 
@@ -55,7 +51,6 @@ export function openArticle(articleData) {
         </h1>
         <div class="flex flex-wrap items-center gap-3 mt-2">
           ${formattedUpdated ? `<p class="article-date text-gray-600 font-medium text-sm underline">${formattedUpdated}</p>` : ''}
-          <span id="view-count-${articleData.id}" class="flex items-center gap-1 text-[#D92C2C] font-bold text-sm bg-red-50 px-2 py-0.5 rounded-full border border-red-100"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-block"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> <span>Views: ...</span></span>
           
           <button id="tts-btn" class="flex items-center gap-1.5 px-3 py-1 rounded-full border border-gray-200 bg-gray-50 text-gray-700 font-bold text-xs transition-colors shadow-sm ml-auto cursor-pointer">
             <svg id="tts-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -181,9 +176,6 @@ export function openArticle(articleData) {
     document.body.appendChild(s);
   }
   
-  // Bind live view count
-  useLiveViewCount(articleData.id, `view-count-${articleData.id}`);
-
   // Init interactive widgets
   initPollWidgets(articleData.id);
 
@@ -245,28 +237,6 @@ async function fetchLatestNewsForArticle(currentPostId, category) {
         };
       });
 
-    // Fetch views from Firebase for related posts
-    if (window.rtdb && relatedPosts.length > 0) {
-      try {
-        const promises = relatedPosts.map(post => 
-          new Promise((resolve) => {
-            window.rtdb.ref('articleViews/' + post.id + '/realViews').once('value')
-              .then(snapshot => {
-                post.realViews = snapshot.val() || 0;
-                resolve();
-              })
-              .catch(() => {
-                post.realViews = 0;
-                resolve();
-              });
-          })
-        );
-        await Promise.all(promises);
-      } catch (e) {
-        console.warn('Error fetching views for related posts', e);
-      }
-    }
-
     if (relatedPosts.length > 0) {
       grid.innerHTML = relatedPosts.map(item => `
         <article class="bg-white p-4 flex gap-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors shadow-sm" onclick="window.openRelatedArticle('${item.id}')">
@@ -274,10 +244,7 @@ async function fetchLatestNewsForArticle(currentPostId, category) {
             <h4 class="text-[#1A1A1A] font-bold text-sm leading-snug mb-2 line-clamp-3">
               ${renderColoredTitle(item.title)}
             </h4>
-            <div class="flex justify-between items-center text-[11px] font-medium mt-1">
-              <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-gray-50 border border-gray-100 shadow-sm relative z-10">
-                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D92C2C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-block"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> <span style="color:black; font-weight:bold;">${item.realViews || 0}</span>
-              </div>
+            <div class="flex justify-end items-center text-[11px] font-medium mt-1">
               <button aria-label="Share article" onclick="window.handleNativeShare(event, '${encodeURIComponent(stripCustomTags(item.title))}', '${item.id}')" class="inline-flex items-center text-gray-700 hover:text-black text-xs font-bold px-1.5 py-0.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer relative z-10 ml-auto">
                 <svg class="w-3.5 h-3.5 text-gray-700 mr-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="18" cy="5" r="3"></circle>

@@ -306,27 +306,7 @@ export async function fetchNews(category = 'all', loadMore = false) {
       };
     });
     
-    // Fetch views from Firebase
-    if (window.rtdb && newPosts.length > 0) {
-      try {
-        const promises = newPosts.map(post => 
-          new Promise((resolve) => {
-            window.rtdb.ref('articleViews/' + post.id + '/realViews').once('value')
-              .then(snapshot => {
-                post.realViews = snapshot.val() || 0;
-                resolve();
-              })
-              .catch(() => {
-                post.realViews = 0;
-                resolve();
-              });
-          })
-        );
-        await Promise.all(promises);
-      } catch (e) {
-        console.warn('Error fetching views for feed', e);
-      }
-    }
+    // View counter UI is hidden; skip remote view fetches to keep feed fast
 
     if (!loadMore && myFetchId !== activeCategoryFetchId) {
       return globalNewsData;
@@ -538,17 +518,7 @@ async function fetchAndRenderHomepageCategories() {
           }
         });
         
-        // Fetch views from Firebase
-        if (window.rtdb) {
-          const promises = posts.map(p => 
-            new Promise(resolve => {
-              window.rtdb.ref('articleViews/' + p.id + '/realViews').once('value')
-                .then(snap => { p.realViews = snap.val() || 0; resolve(); })
-                .catch(() => { p.realViews = 0; resolve(); });
-            })
-          );
-          await Promise.all(promises);
-        }
+        // View counter UI is hidden; skip remote view fetches
 
         const barabankiSubChipsHtml = cat.id === 'barabanki'
           ? `<div class="flex overflow-x-auto no-scrollbar items-center gap-2 mx-3 mb-3 pb-1">
@@ -630,12 +600,7 @@ export function renderNews(data, isAppend = false, newPosts = [], oldLength = 0)
         <h3 class="text-[#1A1A1A] font-bold text-lg leading-tight mb-2 line-clamp-3">
           ${renderColoredTitle(item.title)}
         </h3>
-        <div class="flex justify-between items-center text-xs mt-2">
-          <div class="flex items-center gap-2">
-            <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-gray-50 border border-gray-100 shadow-sm relative z-10">
-               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D92C2C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-block"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> <span style="color:black; font-weight:bold;">${item.realViews || 0}</span>
-            </div>
-          </div>
+        <div class="flex justify-end items-center text-xs mt-2">
           <button aria-label="Share article" onclick="window.handleNativeShare(event, '${encodeURIComponent(stripCustomTags(item.title))}', '${item.id}')" class="inline-flex items-center text-gray-700 hover:text-black text-xs font-bold px-2 py-1 rounded-full hover:bg-gray-100 transition-colors cursor-pointer relative z-10 ml-auto">
             <svg class="w-3.5 h-3.5 text-gray-700 mr-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="18" cy="5" r="3"></circle>
@@ -659,9 +624,6 @@ export function renderNews(data, isAppend = false, newPosts = [], oldLength = 0)
         </h4>
         <div class="flex justify-between items-center text-xs mt-1">
           <div class="flex items-center gap-2">
-            <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-gray-50 border border-gray-100 shadow-sm relative z-10">
-               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D92C2C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-block"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> <span style="color:black; font-weight:bold;">${item.realViews || 0}</span>
-            </div>
             ${item.isPinned ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold"><i class="fa-solid fa-thumbtack text-[#D92C2C] text-[9px]"></i> Pinned</span>` : ''}
           </div>
           <button aria-label="Share article" onclick="window.handleNativeShare(event, '${encodeURIComponent(stripCustomTags(item.title))}', '${item.id}')" class="inline-flex items-center text-gray-700 hover:text-black text-xs font-bold px-2 py-1 rounded-full hover:bg-gray-100 transition-colors cursor-pointer relative z-10 ml-auto">
